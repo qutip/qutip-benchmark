@@ -35,7 +35,7 @@ def json_to_dataframe(filepath):
         # Add time and cpu to dataframe
         data["cpu"] = data_json["machine_info"]["cpu"]["brand_raw"]
         data["datetime"] = data_json["datetime"]
-        data["datetime"] = pd.to_datetime(data["datetime"])
+        data["datetime"] = pd.to_datetime(data["datetime"], utc=True)
 
         # drop unused columns
         unused = [
@@ -115,6 +115,27 @@ def create_dataframe(paths):
     data = pd.concat(dfs)
 
     return data
+
+
+def filter_recent(df, days):
+    """Keeps only the benchmarks from the days leading up to the latest run
+
+    Parameters
+    ----------
+    df : DataFrame
+        Dataframe containing data to be filtered.
+
+    days : int
+        Number of days to keep, counted back from the most recent run in the
+        data, so that there is something to plot even if it is old.
+
+    Returns
+    -------
+    df : DataFrame
+        filtered dataframe
+    """
+    oldest = df["datetime"].max() - pd.Timedelta(days=days)
+    return df[df["datetime"] >= oldest]
 
 
 def sort_ops(df, filters=None):
@@ -462,8 +483,15 @@ def plot_data(data, x_axis, y_axis, x_log, y_log, path):
         "purple",
         "cyan",
     ]
-    markers = ["o--", "x-", "v:", "1-.", "*:"]
-    i = 0
+    markers = ["o--", "x-", "v:", "1-.", "*:", "s--", "+-", "^:", "D-.", "p:"]
+
+    # Styles are reused if there are more lines than styles
+    def get_color(i):
+        return colors[i % len(colors)]
+
+    def get_marker(i):
+        return markers[i % len(markers)]
+
     for plot in data:
         line_sep = data[plot]["line_sep"]
         df = data[plot]["data"]
@@ -479,29 +507,25 @@ def plot_data(data, x_axis, y_axis, x_log, y_log, path):
         # Separation by cpu and line_sep
         if line_sep:
             labels = list(df[line_sep].unique())
+            # Each CPU keeps the same marker for all the lines
+            cpus = sorted(df["cpu"].unique())
             # separate by line_sep
             for sep, g in df.groupby(line_sep):
-                count = 0
-                cpus = []
                 # Separate by CPU
                 for cpu, gr in g.groupby("cpu"):
-                    cpus.append(cpu)
-                    for i, label in enumerate(labels):
-                        if sep == label:
-                            ax.plot(
-                                gr[x_axis],
-                                gr[y_axis],
-                                markers[count],
-                                color=colors[i],
-                            )
-                    count = count + 1
+                    ax.plot(
+                        gr[x_axis],
+                        gr[y_axis],
+                        get_marker(cpus.index(cpu)),
+                        color=get_color(labels.index(sep)),
+                    )
 
             # Generate legend
             def f(m, c):
                 return plt.plot([], [], m, color=c)[0]
 
-            handles = [f("s", colors[i]) for i in range(len(labels))]
-            handles += [f(markers[i], "k") for i in range(len(cpus))]
+            handles = [f("s", get_color(i)) for i in range(len(labels))]
+            handles += [f(get_marker(i), "k") for i in range(len(cpus))]
             labels += cpus
             ax.legend(handles, labels)
 
@@ -512,13 +536,15 @@ def plot_data(data, x_axis, y_axis, x_log, y_log, path):
             for cpu, gr in df.groupby("cpu"):
                 for i, label in enumerate(labels):
                     if cpu == label:
-                        ax.plot(gr[x_axis], gr[y_axis], "o--", color=colors[i])
+                        ax.plot(
+                            gr[x_axis], gr[y_axis], "o--", color=get_color(i)
+                        )
 
             # Generate legend
             def f(m, c):
                 return plt.plot([], [], m, color=c)[0]
 
-            handles = [f("s", colors[i]) for i in range(len(labels))]
+            handles = [f("s", get_color(i)) for i in range(len(labels))]
             ax.legend(handles, labels)
 
         ax.set_xlabel(x_axis)
@@ -545,6 +571,8 @@ def default_nightly_plots(plot_path, bench_path):
 
     paths = get_paths(bench_path)
     data = create_dataframe(paths)
+    # The website shows the last month
+    data = filter_recent(data, days=31)
     data = sort_ops(data)
     data = sort_params(data, line_sep, param_sep, col_filters={"cpu": ["E5"]})
     plot_data(data, "datetime", "stats_mean", False, True, plot_path)
