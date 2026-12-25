@@ -27,7 +27,7 @@ jobs:
         with:
           activate-environment: actions-bench
           auto-update-conda: true
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.12"
           channels: conda-forge
           miniforge-version: latest
 
