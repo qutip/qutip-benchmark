@@ -62,13 +62,11 @@ def run_benchmarks(args):
 
 
 def main(args=[]):
-    parser = argparse.ArgumentParser(
-        description="""Run and plot the
+    parser = argparse.ArgumentParser(description="""Run and plot the
                                      benchmarks. The script also accepts the
                                      same arguments as pytest/pytest-benchmark.
                                      The script must be run from the root of
-                                     the repository."""
-    )
+                                     the repository.""")
 
     args, other_args = parser.parse_known_args()
 
