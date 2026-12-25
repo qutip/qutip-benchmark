@@ -83,3 +83,4 @@ jobs:
         with:
           name: test_benchmarks
           path: .benchmarks
+          include-hidden-files: true
