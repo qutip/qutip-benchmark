@@ -38,12 +38,12 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.10"]
+        python-version: ["3.12"]
         case-name: [defaults]
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: conda-incubator/setup-miniconda@v3
+      - uses: actions/checkout@v7
+      - uses: conda-incubator/setup-miniconda@v4
         with:
           activate-environment: actions-bench
           auto-update-conda: true
@@ -79,7 +79,8 @@ jobs:
           python -m qutip_benchmark.cli.run_benchmarks -v
 
       - name: Create artefact containing benchmarks
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test_benchmarks
           path: .benchmarks
+          include-hidden-files: true

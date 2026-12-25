@@ -25,12 +25,12 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.10"]
+        python-version: ["3.12"]
         case-name: [defaults]
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: conda-incubator/setup-miniconda@v3
+      - uses: actions/checkout@v7
+      - uses: conda-incubator/setup-miniconda@v4
         with:
           activate-environment: actions-bench
           auto-update-conda: true
@@ -67,7 +67,7 @@ jobs:
           python -m qutip_benchmark.cli.run_benchmarks -m nightly -v
 
       - name: Create artefact containing benchmarks
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nightly_benchmarks
           path: .benchmarks
@@ -85,7 +85,7 @@ jobs:
     if: failure()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Open Issue on Failure
         env:
           GITHUB_TOKEN: ${{ github.token }}

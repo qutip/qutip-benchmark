@@ -21,13 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.repository == 'qutip/qutip-benchmark' && github.ref == 'refs/heads/master' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: conda-incubator/setup-miniconda@v3
+      - uses: conda-incubator/setup-miniconda@v4
         with:
           activate-environment: actions-bench
           auto-update-conda: true
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.12"
           channels: conda-forge
           miniforge-version: latest
 
@@ -89,7 +89,7 @@ jobs:
     if: failure()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Open Issue on Failure
         env:
           GITHUB_TOKEN: ${{ github.token }}
